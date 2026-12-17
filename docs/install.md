@@ -18,14 +18,15 @@ The usual install is per user (no admin rights) and **updates itself** (see
 | --- | --- | --- |
 | Linux | `homelabinv-desktop-<version>-linux-x64.tar.gz` | Unpack, run `./install.sh`. Goes to `~/.local/share/homelabinv/`, with a menu entry and `~/.local/bin/homelabinv`. |
 | Windows | `homelabinv-desktop-<version>-windows-x64.zip` | Unpack, run `powershell -ExecutionPolicy Bypass -File install.ps1`. Goes to `%LOCALAPPDATA%\HomelabInv\` with a Start menu shortcut. |
-| macOS (Apple Silicon) | `homelabinv-desktop-<version>-macos-aarch64.zip` | Unpack, run `./install-macos.sh`. Goes to `~/Applications/HomelabInv/`. |
-| macOS (Intel) | `homelabinv-desktop-<version>-macos-x64.zip` | As above. |
+| macOS (Apple Silicon or Intel) | `homelabinv-desktop-<version>-macos-<arch>.zip`, when attached | Unpack, run `./install-macos.sh`. Goes to `~/Applications/HomelabInv/`. If a release has no macOS files, [build the app yourself](#build-the-macos-app-yourself). |
 
-The macOS archives are built after the update manifest, so a macOS install doesn't update
-itself yet: install the next release the same way.
+GitHub's hosted macOS build machines don't start reliably, so releases are built on Linux and
+Windows only. macOS files, when a release has them, were built on a Mac and uploaded by hand;
+they are not in the update manifest, so a macOS install doesn't update itself: install the next
+release the same way.
 
 Alternatives that are updated by hand or by the package manager: `homelabinv_<version>_amd64.deb`
-(installs to `/opt/homelabinv`), `homelabinv-<version>.msi`, `homelabinv-<version>.dmg`.
+(installs to `/opt/homelabinv`), `homelabinv-<version>.msi`.
 
 ### Unsigned builds (macOS and Windows)
 
@@ -176,5 +177,51 @@ grep " $F\$" SHA256SUMS.txt | shasum -a 256 -c -
 gh attestation verify "$F" --repo buba0/homelabinv
 ```
 
-macOS files are built by optional jobs and attached to the release after the others, each with
-its own `<file>.sha256` next to it.
+macOS files are built on a Mac and uploaded by hand: they have a `<file>.sha256` next to them
+but no GitHub attestation.
+
+## Build the macOS app yourself
+
+On a Mac (Apple Silicon or Intel; the app is built for the Mac you build it on):
+
+1. Install a JDK 21 that includes `jpackage`, e.g. [Temurin 21](https://adoptium.net/temurin/releases/?version=21)
+   or `brew install --cask temurin@21`, plus the Xcode command line tools (`xcode-select --install`).
+   Check with `java -version` and `jpackage --version`.
+2. Get the source of the release you want:
+
+   ```bash
+   git clone --branch v<version> https://github.com/buba0/homelabinv.git
+   cd homelabinv
+   ```
+
+3. Build the app (tests are skipped here; CI already ran them for the tag):
+
+   ```bash
+   ./gradlew :desktop:desktopArchive -PappVersion=v<version>
+   ./gradlew :desktop:jpackage -PinstallerType=dmg -PappVersion=v<version>   # optional .dmg
+   ```
+
+   Results:
+   - `desktop/build/dist/homelabinv-desktop-<version>-macos-<arch>.zip`: `HomelabInv.app` plus
+     `install-macos.sh`.
+   - `desktop/build/jpackage/out/HomelabInv-<version>.dmg` (if you ran the second command).
+4. Install it: unpack the zip and run `./install-macos.sh` (puts `HomelabInv.app` in
+   `~/Applications/HomelabInv/`), or open the `.dmg` and drag the app to Applications. The build is
+   unsigned: the first start needs the "Open anyway" step from
+   [Unsigned builds](#unsigned-builds-macos-and-windows), or
+   `xattr -dr com.apple.quarantine ~/Applications/HomelabInv`.
+
+### Shipping a macOS build with a release (maintainers)
+
+After the release workflow has made the draft (or for a published release):
+
+```bash
+cd desktop/build/dist && shasum -a 256 homelabinv-desktop-<version>-macos-*.zip > "$(ls homelabinv-desktop-<version>-macos-*.zip).sha256"
+gh release upload v<version> homelabinv-desktop-<version>-macos-*.zip* --repo buba0/homelabinv
+# optional dmg
+cd ../jpackage/out && shasum -a 256 HomelabInv-<version>.dmg > HomelabInv-<version>.dmg.sha256
+gh release upload v<version> HomelabInv-<version>.dmg* --repo buba0/homelabinv
+```
+
+Upload them only after signing the update manifest is done or before publishing; they don't go
+into `update-manifest.json`, so the signature is unaffected.

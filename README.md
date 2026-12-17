@@ -51,6 +51,8 @@ Nothing assumes a printer exists: add yours in Settings → Printers.
    [latest release](https://github.com/buba0/homelabinv/releases/latest), unpack it and run the
    included installer (`./install.sh`, `install.ps1` or `./install-macos.sh`). The builds are not
    code-signed yet; see [docs/install.md](docs/install.md) for the one-time "open anyway" step.
+   On macOS, if the release has no macOS file, [build the app on your Mac](docs/install.md#build-the-macos-app-yourself)
+   (a JDK 21 and two Gradle commands).
 3. **First start.** A setup wizard asks for the language, the database connection (and creates
    the schema in an empty database), who can log in (built-in users with a first admin, or an
    existing users table), the label prefix and updates. Passwords go to the OS keychain. Log in

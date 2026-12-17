@@ -6,9 +6,9 @@ name: release
 # The maintainer then signs the manifest offline (inv release sign, docs/updating.md), uploads
 # update-manifest.json.sig to the draft and publishes it. No signing key is used in CI.
 #
-# macOS jobs are optional: their runners sometimes never start, so the draft doesn't wait for
-# them. They attach their files (with .sha256 files and provenance) once the draft exists; those
-# files are not in the update manifest (SPEC-UPDATE 9).
+# No macOS jobs: GitHub's hosted macOS runners have never started reliably for this project.
+# macOS builds are made on a Mac and uploaded by hand (docs/install.md, "Build the macOS app
+# yourself"); they are not in the update manifest (SPEC-UPDATE 9).
 on:
   push:
     tags: ["v*"]
@@ -223,60 +223,3 @@ jobs:
               --title "HomelabInv $VERSION" --notes-file release-notes.md $PRE out/*
           fi
           echo "Draft $TAG ready. Next: download update-manifest.json, run 'inv release sign', upload the .sig, publish." >> "$GITHUB_STEP_SUMMARY"
-
-  # Optional: never blocks the draft; attaches its files once the draft exists.
-  macos:
-    needs: [version, test]
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-14 # Apple Silicon (aarch64), also builds the dmg
-            dmg: true
-          - os: macos-13 # Intel (x64)
-            dmg: false
-    runs-on: ${{ matrix.os }}
-    continue-on-error: true
-    timeout-minutes: 90
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: App-image archive
-        run: ./gradlew :desktop:desktopArchive --no-daemon "-PappVersion=v$VERSION"
-      - name: dmg
-        if: matrix.dmg
-        run: ./gradlew :desktop:jpackage -PinstallerType=dmg --no-daemon "-PappVersion=v$VERSION"
-      - name: Collect files
-        run: |
-          mkdir -p mac-out
-          cp desktop/build/dist/*.zip mac-out/
-          if [ "${{ matrix.dmg }}" = "true" ]; then cp desktop/build/jpackage/out/*.dmg mac-out/; fi
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: mac-out/*
-      - name: Checksums
-        run: |
-          (cd mac-out && for f in *; do shasum -a 256 "$f" > "$f.sha256"; done)
-          ls -l mac-out
-      - name: Attach to the draft once it exists
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="v$VERSION"
-          for _ in $(seq 1 90); do
-            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
-            sleep 30
-          done
-          gh release upload --clobber "$TAG" --repo "$GITHUB_REPOSITORY" mac-out/*

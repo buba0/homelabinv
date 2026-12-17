@@ -702,3 +702,11 @@ selected text, so this is test leakage, not an app bug. FillModePanelGuiTest now
   the owner's database during the 16 → 18 migration). Fresh installs are unaffected.
 - `V2__seed.sql` keeps its vendor list (Allegro, Amazon, eBay, OLX, AliExpress): common
   marketplaces, not tied to one person; editing it would change V2's checksum for no gain.
+
+### 2026-12-17 — no macOS builds in CI
+
+GitHub's hosted macOS runners (macos-13, macos-14, macos-latest) have never produced a build for
+this project: they queue and never start, or get cancelled. The macOS job is removed from
+`release.yml` (this replaces the "optional macOS jobs" note above). macOS `.app`/`.dmg` are built
+on a Mac with `./gradlew :desktop:desktopArchive` / `:desktop:jpackage -PinstallerType=dmg` and
+uploaded to the release by hand (docs/install.md, "Build the macOS app yourself").
