@@ -35,7 +35,7 @@ Thumbs.db
 *.local.*
 config.toml
 config.properties
-secrets/
+/secrets/
 local/
 *.key
 *.pem
