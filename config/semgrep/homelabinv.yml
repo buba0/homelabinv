@@ -1,0 +1,122 @@
+# Local Semgrep rules for HomelabInv (RELEASE-PREP 5.1). Run without network or login:
+#   semgrep scan --metrics=off --disable-version-check --config config/semgrep/homelabinv.yml .
+# They cover the risky patterns of this app; the registry packs p/java, p/secrets and
+# p/owasp-top-ten can be added with --config when network access is fine.
+rules:
+  - id: sql-string-concat-in-jdbi
+    languages: [java]
+    severity: WARNING
+    message: >-
+      SQL built by string concatenation. Use bind parameters; identifiers (sort columns, table
+      names) must come from an allow-list.
+    patterns:
+      - pattern-either:
+          - pattern: $H.createQuery($A + $B)
+          - pattern: $H.createUpdate($A + $B)
+          - pattern: $H.execute($A + $B, ...)
+          - pattern: $S.executeQuery($A + $B)
+          - pattern: $S.executeUpdate($A + $B)
+          - pattern: $C.prepareStatement($A + $B, ...)
+      - pattern-not: $H.createQuery("..." + "...")
+      - pattern-not: $H.createUpdate("..." + "...")
+  - id: process-exec-with-shell
+    languages: [java]
+    severity: ERROR
+    message: A shell runs this command line; pass the program and its arguments as a list instead.
+    pattern-either:
+      - pattern: new ProcessBuilder("sh", "-c", ...)
+      - pattern: new ProcessBuilder("bash", "-c", ...)
+      - pattern: new ProcessBuilder("cmd", "/c", ...)
+      - pattern: new ProcessBuilder("cmd.exe", "/c", ...)
+      - pattern: Runtime.getRuntime().exec($CMD)
+  - id: java-deserialization
+    languages: [java]
+    severity: ERROR
+    message: Java deserialization of untrusted data can run code.
+    pattern-either:
+      - pattern: new ObjectInputStream(...)
+      - pattern: (ObjectMapper $M).enableDefaultTyping(...)
+      - pattern: (ObjectMapper $M).activateDefaultTyping(...)
+  - id: xml-parser-without-xxe-protection
+    languages: [java]
+    severity: WARNING
+    message: XML parser created; make sure DOCTYPEs/external entities are disabled (XXE).
+    pattern-either:
+      - pattern: DocumentBuilderFactory.newInstance()
+      - pattern: SAXParserFactory.newInstance()
+      - pattern: XMLInputFactory.newInstance()
+      - pattern: TransformerFactory.newInstance()
+  - id: trust-all-tls
+    languages: [java]
+    severity: ERROR
+    message: TLS certificate or hostname checks are switched off.
+    pattern-either:
+      - pattern: |
+          class $C implements X509TrustManager { ... }
+      - pattern: (HttpsURLConnection $X).setHostnameVerifier(...)
+      - pattern: HttpsURLConnection.setDefaultHostnameVerifier(...)
+  - id: weak-hash
+    languages: [java]
+    severity: WARNING
+    message: MD5/SHA-1 is not fit for passwords or signatures.
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5")
+      - pattern: MessageDigest.getInstance("SHA-1")
+      - pattern: MessageDigest.getInstance("SHA1")
+  - id: insecure-random-for-secrets
+    languages: [java]
+    severity: WARNING
+    message: java.util.Random used near a token/password/secret; use SecureRandom.
+    patterns:
+      - pattern-inside: |
+          $T $M(...) { ... }
+      - metavariable-regex:
+          metavariable: $M
+          regex: (?i).*(token|secret|password|salt|nonce|key).*
+      - pattern: new java.util.Random(...)
+  - id: zip-entry-path
+    languages: [java]
+    severity: WARNING
+    message: >-
+      A zip/tar entry name is joined onto a folder; check the result stays inside it
+      (normalize + startsWith) before writing (zip slip).
+    pattern-either:
+      - pattern: $DIR.resolve(($E $ENTRY).getName())
+      - pattern: new File($DIR, ($E $ENTRY).getName())
+  - id: pebble-autoescape-and-method-access
+    languages: [java]
+    severity: INFO
+    message: >-
+      Pebble engine: user-editable templates must not reach Java methods/classes; keep the
+      default method access validator and pass only maps/records you mean to expose.
+    pattern: new PebbleEngine.Builder()
+  - id: logged-secret
+    languages: [java]
+    severity: WARNING
+    message: A password/token/secret may be written to the log.
+    patterns:
+      - pattern-either:
+          - pattern: $LOG.$LEVEL(..., $X, ...)
+      - metavariable-regex:
+          metavariable: $LEVEL
+          regex: ^(trace|debug|info|warn|error)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?i)^(password|passwd|pw|secret|token|apiKey|githubToken|hash)$
+  - id: hardcoded-jdbc-password
+    languages: [java]
+    severity: ERROR
+    message: A JDBC URL or DataSource with a literal password.
+    pattern-either:
+      - pattern: DriverManager.getConnection($URL, $USER, "...")
+      - pattern: (HikariConfig $H).setPassword("...")
+  - id: private-key-in-source
+    languages: [generic]
+    severity: ERROR
+    message: A private key in the source tree.
+    pattern-regex: -----BEGIN (RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----\s*[A-Za-z0-9+/=]{40,}
+  - id: github-token
+    languages: [generic]
+    severity: ERROR
+    message: A GitHub token in the source tree.
+    pattern-regex: \b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{50,}\b

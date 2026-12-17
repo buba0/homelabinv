@@ -1,0 +1,79 @@
+# gitleaks configuration for HomelabInv (RELEASE-PREP 3.4).
+# Used by the pre-commit hook (scripts/install-hooks.sh) and the security workflow.
+#   gitleaks dir --config .gitleaks.toml --redact .
+#   gitleaks git --config .gitleaks.toml --redact --pre-commit --staged
+# Needs gitleaks 8.25 or newer ([[allowlists]] tables).
+
+title = "HomelabInv"
+
+[extend]
+# all of gitleaks' built-in rules (GitHub tokens, private keys, cloud keys, ...)
+useDefault = true
+
+# ---------------------------------------------------------------- project rules
+
+[[rules]]
+id = "bcrypt-hash"
+description = "bcrypt password hash (a real user's hash must never be committed)"
+regex = '''\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}'''
+keywords = ["$2a$", "$2b$", "$2y$"]
+
+[[rules]]
+id = "homelabinv-config-password"
+description = "Password under a HomelabInv config key or environment variable (any file)"
+regex = '''(?i)(?:db\.password|db\.migrate_password|hlinv_db_password|hlinv_db_migrate_password|homelabinv_db_password|mail\.password|smtp\.password)\s*[=:]\s*["']?([^\s"'$<{}\\]{4,})'''
+secretGroup = 1
+keywords = ["password"]
+  [[rules.allowlists]]
+  description = "placeholders in examples and docs"
+  regexes = ['''(?i)^change[-_]?me''', '''^\.\.\.|…''']
+
+[[rules]]
+id = "config-file-password"
+description = "password = value in a config, env, script or SQL file"
+path = '''(?i)(\.(properties|env|toml|ya?ml|conf|cnf|ini|sh|ps1|sql|xml|plist|service|example)$|(^|/)\.env)'''
+regex = '''(?i)\bpass(?:word|wd)?\s*[=:]\s*["']?([^\s"'$<{}\\]{4,})'''
+secretGroup = 1
+keywords = ["pass"]
+  [[rules.allowlists]]
+  description = "placeholders in examples and docs"
+  regexes = ['''(?i)^change[-_]?me''', '''^\.\.\.|…''']
+
+[[rules]]
+id = "jdbc-url-with-password"
+description = "JDBC URL that carries a password"
+regex = '''(?i)jdbc:mysql://[^\s"']*[?&]password=([^&\s"']+)'''
+secretGroup = 1
+keywords = ["jdbc:mysql"]
+
+[[rules]]
+id = "update-signing-private-key"
+description = "Update signing private key (Ed25519, PKCS#8 PEM)"
+regex = '''-----BEGIN (?:ENCRYPTED )?PRIVATE KEY-----\s*[A-Za-z0-9+/=\s]{40,}'''
+keywords = ["private key"]
+
+# ---------------------------------------------------------------- allowlists
+
+[[allowlists]]
+description = "Known false positives, each with its reason"
+paths = [
+  # public key used to verify updates: public by design
+  '''core/src/main/resources/update/update-signing-pub\.pem''',
+  # golden label output compared byte for byte
+  '''core/src/test/resources/golden/.*''',
+  # bundled fonts
+  '''core/src/main/resources/fonts/.*''',
+  '''gradle/wrapper/gradle-wrapper\.jar''',
+  # UI text bundles: keys like db.password=Password / Hasło are field labels, not secrets
+  '''core/src/main/resources/dev/homelabinv/core/setup/messages(_[a-z]{2})?\.properties''',
+]
+regexes = [
+  # PHP-made bcrypt fixture of the made-up test password "correct horse ąę" (BcryptCompatTest,
+  # HashVerifierTest): proves $2y$ compatibility, not a real user's hash
+  '''\$2y\$10\$FoseCQfFPe1W\.hmDA5oIAuwGJMFIbaJ5t9fD0Mr0rbFQrqOy2EQMC''',
+  # passwords of throwaway Testcontainers databases and made-up test config values
+  '''^app-pw$''',
+  '''^fromfile$''',
+  # jpackage --win-upgrade-uuid: a public installer id
+  '''win-upgrade-uuid''',
+]

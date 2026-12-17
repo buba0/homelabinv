@@ -1,0 +1,23 @@
+<!--
+  HomelabInv print agent for WinSW (SPEC 15.3).
+  1. Put WinSW-x64.exe, renamed homelabinv-agent.exe, and this file into the CLI folder that holds
+     inv.cmd, update-guard.cmd, current.txt and lib\ (SPEC-UPDATE 5.1).
+  2. Set HOMELABINV_DB_HOST and HOMELABINV_DB_PASSWORD below (or as a machine environment variable) and lock the folder down.
+  3. homelabinv-agent.exe install && homelabinv-agent.exe start
+-->
+<service>
+  <id>homelabinv-agent</id>
+  <name>HomelabInv print agent</name>
+  <description>Prints HomelabInv label jobs and runs the scheduled checks.</description>
+  <executable>%BASE%\inv.cmd</executable>
+  <arguments>agent --name %COMPUTERNAME%</arguments>
+  <env name="HOMELABINV_DB_HOST" value="db.example.lan"/>
+  <env name="HOMELABINV_DB_PASSWORD" value="change-me"/>
+  <onfailure action="restart" delay="5 sec"/>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

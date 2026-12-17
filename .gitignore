@@ -1,0 +1,48 @@
+# Gradle and build output
+.gradle/
+build/
+out/
+bin/
+*.class
+!gradle/wrapper/gradle-wrapper.jar
+*.dmg
+*.msi
+*.deb
+*.rpm
+app-image/
+
+# IDE and OS files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+
+# logs and dumps (Flyway migrations live in core/src/main/resources/db/migration and stay)
+*.log
+*.hprof
+*.sql
+!core/src/main/resources/db/migration/*.sql
+
+# local config and secrets
+.env
+.env.*
+*.local.*
+config.toml
+config.properties
+secrets/
+local/
+*.key
+*.pem
+*.p12
+*.pfx
+# the update public key is the one PEM that belongs in the repo (SPEC-UPDATE 2.4)
+!core/src/main/resources/update/update-signing-pub.pem
+
+# screenshots made by ScreenshotTour (desktop test) are for review, not for the repo
+docs/screenshots/

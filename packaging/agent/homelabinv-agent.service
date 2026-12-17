@@ -1,0 +1,23 @@
+# HomelabInv print agent (SPEC 15.3, SPEC-UPDATE 5.1). Install from the unpacked homelabinv-cli zip:
+#   sudo ./install.sh --system        # /opt/homelabinv owned by the homelabinv user (jar layout)
+#   sudo install -d /etc/homelabinv
+#   sudo install -m 600 -o homelabinv agent/agent.env.example /etc/homelabinv/agent.env   # then edit it
+#   sudo install -m 644 homelabinv-agent.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now homelabinv-agent
+[Unit]
+Description=HomelabInv print agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=homelabinv
+Group=plugdev
+# HLINV_DB_HOST=..., HLINV_DB_PASSWORD=..., chmod 600
+EnvironmentFile=/etc/homelabinv/agent.env
+# the launcher runs lib/<current.txt>; exit 75 after a self-update = restart on the new jar
+ExecStart=/opt/homelabinv/inv agent --name %H
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

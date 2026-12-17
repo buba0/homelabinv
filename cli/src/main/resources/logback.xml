@@ -1,0 +1,12 @@
+<configuration>
+  <!-- CLI: logs go to stderr so stdout stays clean for tables and JSON. -v sets DEBUG. -->
+  <appender name="ERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level %logger{20} - %replace(%msg){'(?i)(password|token)=[^\s,&amp;]*','$1=***'}%n</pattern>
+    </encoder>
+  </appender>
+  <root level="${hlinv.log.level:-WARN}">
+    <appender-ref ref="ERR"/>
+  </root>
+</configuration>

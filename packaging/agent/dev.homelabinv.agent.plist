@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HomelabInv print agent for macOS (SPEC 15.3). A user agent, so it can reach USB HID printers.
+  cp dev.homelabinv.agent.plist ~/Library/LaunchAgents/
+  (replace YOU with your user name; install the CLI first with install.sh)
+  launchctl load -w ~/Library/LaunchAgents/dev.homelabinv.agent.plist
+  The settings come from ~/Library/Application Support/HomelabInv/config.toml (run "inv setup" once);
+  the password from the login keychain.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>dev.homelabinv.agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/YOU/.local/share/homelabinv-cli/inv</string>
+    <string>agent</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/tmp/homelabinv-agent.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/homelabinv-agent.log</string>
+</dict>
+</plist>

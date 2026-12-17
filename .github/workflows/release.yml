@@ -1,0 +1,282 @@
+name: release
+
+# RELEASE-PREP 6.1/6.2: a v* tag (pushed by the maintainer) or a manual run builds every file,
+# writes SHA256SUMS.txt, build provenance and an UNSIGNED update-manifest.json, and creates a
+# DRAFT release with notes from CHANGELOG.md. Nothing is published automatically.
+# The maintainer then signs the manifest offline (inv release sign, docs/updating.md), uploads
+# update-manifest.json.sig to the draft and publishes it. No signing key is used in CI.
+#
+# macOS jobs are optional: their runners sometimes never start, so the draft doesn't wait for
+# them. They attach their files (with .sha256 files and provenance) once the draft exists; those
+# files are not in the update manifest (SPEC-UPDATE 9).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, e.g. 1.2.0 (the draft is named v<version>)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# bash everywhere: PowerShell splits -PappVersion=v1.0.0 at the dots
+defaults:
+  run:
+    shell: bash
+
+env:
+  # tag builds: the tag; manual runs: the input (validated in the version job)
+  RAW_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          v="${RAW_VERSION#v}"
+          if ! printf '%s' "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "not a release version: $RAW_VERSION" >&2
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: All tests (Testcontainers needs Linux Docker)
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb openbox fonts-dejavu-core
+          Xvfb :99 -screen 0 1600x1000x24 &
+          sleep 2
+          DISPLAY=:99 openbox &
+          DISPLAY=:99 ./gradlew build --no-daemon "-PappVersion=v$VERSION"
+
+  desktop:
+    needs: [version, test]
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            installer: deb
+          - os: ubuntu-24.04-arm
+            installer: ""
+          - os: windows-latest
+            installer: msi
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: WiX Toolset 3 for the msi
+        if: matrix.installer == 'msi'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset --version 3.14.1 -y --no-progress
+            "C:\Program Files (x86)\WiX Toolset v3.14\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          }
+      - name: App-image archive (the self-updating install)
+        run: ./gradlew :desktop:desktopArchive --no-daemon "-PappVersion=v$VERSION"
+      - name: Installer
+        if: matrix.installer != ''
+        run: ./gradlew :desktop:jpackage "-PinstallerType=${{ matrix.installer }}" --no-daemon "-PappVersion=v$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            desktop/build/dist/*
+            desktop/build/jpackage/out/*
+
+  cli:
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew :cli:shadowJar --no-daemon "-PappVersion=v$VERSION"
+      - name: CLI jar and zip (jar layout installer, launchers, agent files)
+        run: |
+          mkdir -p "dist/homelabinv-cli-$VERSION"
+          cp cli/build/libs/homelabinv-cli.jar "dist/homelabinv-cli-$VERSION.jar"
+          test "$(java -jar "dist/homelabinv-cli-$VERSION.jar" --version)" = "$VERSION"
+          cp "dist/homelabinv-cli-$VERSION.jar" packaging/cli/inv packaging/cli/inv.cmd \
+             packaging/cli/update-guard.sh packaging/cli/update-guard.cmd packaging/cli/install.sh \
+             "dist/homelabinv-cli-$VERSION/"
+          cp -r packaging/agent "dist/homelabinv-cli-$VERSION/agent"
+          cp LICENSE NOTICE "dist/homelabinv-cli-$VERSION/"
+          (cd dist && zip -qr "homelabinv-cli-$VERSION.zip" "homelabinv-cli-$VERSION")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli
+          if-no-files-found: error
+          path: |
+            dist/homelabinv-cli-*.jar
+            dist/homelabinv-cli-*.zip
+
+  draft:
+    needs: [version, desktop, cli]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the draft release
+      id-token: write # build provenance
+      attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+      - name: Collect release files
+        run: |
+          mkdir -p out
+          find artifacts -type f -exec cp {} out/ \;
+          ls -l out
+      - name: Unsigned update manifest, notes, checksums
+        run: |
+          ./gradlew generateUpdateManifest --no-daemon "-PappVersion=v$VERSION" -PreleaseDir=out
+          mv out/SHA256SUMS out/SHA256SUMS.txt
+          {
+            echo "HomelabInv is an inventory for homelabs: a desktop app, the \`inv\` CLI and a print agent on one MySQL database."
+            echo
+            cat out/notes.md
+            echo
+            echo "## Install"
+            echo
+            echo "Requirements: MySQL 8.0.36+ or 8.4; Java 21 for the CLI (the desktop archives bundle their runtime)."
+            echo "See [docs/install.md](https://github.com/${GITHUB_REPOSITORY}/blob/v${VERSION}/docs/install.md)."
+            echo "The macOS and Windows builds are not code-signed; the install guide shows the one-time \"open anyway\" step."
+            echo
+            echo "## Verify"
+            echo
+            echo '```'
+            echo 'grep " <file>$" SHA256SUMS.txt | shasum -a 256 -c -'
+            echo "gh attestation verify <file> --repo ${GITHUB_REPOSITORY}"
+            echo '```'
+          } > release-notes.md
+          rm out/notes.md
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/*
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VERSION"
+          PRE=""
+          case "$VERSION" in *-*) PRE="--prerelease" ;; esac
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null | grep -q true; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/*
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+          elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$TAG is already published; not touching it" >&2
+            exit 1
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "HomelabInv $VERSION" --notes-file release-notes.md $PRE out/*
+          fi
+          echo "Draft $TAG ready. Next: download update-manifest.json, run 'inv release sign', upload the .sig, publish." >> "$GITHUB_STEP_SUMMARY"
+
+  # Optional: never blocks the draft; attaches its files once the draft exists.
+  macos:
+    needs: [version, test]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14 # Apple Silicon (aarch64), also builds the dmg
+            dmg: true
+          - os: macos-13 # Intel (x64)
+            dmg: false
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: App-image archive
+        run: ./gradlew :desktop:desktopArchive --no-daemon "-PappVersion=v$VERSION"
+      - name: dmg
+        if: matrix.dmg
+        run: ./gradlew :desktop:jpackage -PinstallerType=dmg --no-daemon "-PappVersion=v$VERSION"
+      - name: Collect files
+        run: |
+          mkdir -p mac-out
+          cp desktop/build/dist/*.zip mac-out/
+          if [ "${{ matrix.dmg }}" = "true" ]; then cp desktop/build/jpackage/out/*.dmg mac-out/; fi
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: mac-out/*
+      - name: Checksums
+        run: |
+          (cd mac-out && for f in *; do shasum -a 256 "$f" > "$f.sha256"; done)
+          ls -l mac-out
+      - name: Attach to the draft once it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VERSION"
+          for _ in $(seq 1 90); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            sleep 30
+          done
+          gh release upload --clobber "$TAG" --repo "$GITHUB_REPOSITORY" mac-out/*

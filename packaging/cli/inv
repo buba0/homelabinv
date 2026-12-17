@@ -1,0 +1,19 @@
+#!/bin/sh
+# HomelabInv CLI launcher (SPEC-UPDATE 5.1). Runs lib/<the jar named in current.txt>; before an
+# agent start, update-guard.sh may roll back a new jar that keeps failing (5.4).
+# Needs Java 21 on the PATH or in JAVA_HOME. HLINV_JAVA_OPTS adds JVM options.
+SELF="$(readlink -f "$0" 2>/dev/null || echo "$0")"  # follow ~/.local/bin/inv -> <base>/inv
+BASE="$(cd "$(dirname "$SELF")" && pwd -P)"
+if [ -f "$BASE/current.txt" ]; then
+  if [ "$1" = "agent" ] && [ -f "$BASE/update-status.json" ] && [ -x "$BASE/update-guard.sh" ]; then
+    "$BASE/update-guard.sh" "$BASE" || true
+  fi
+  JAR="$BASE/lib/$(head -n 1 "$BASE/current.txt" | tr -d '\r')"
+else
+  # plain install: the jar next to this script
+  JAR="$BASE/homelabinv-cli.jar"
+fi
+JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+# HLINV_JAVA_OPTS holds several options on purpose, so it is split into words
+# shellcheck disable=SC2086
+exec "$JAVA" -Xmx256m -Dfile.encoding=UTF-8 ${HLINV_JAVA_OPTS:-} -jar "$JAR" "$@"

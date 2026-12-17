@@ -1,0 +1,4 @@
+# DYMO LabelManager over USB HID (SPEC 6.3). Copy to /etc/udev/rules.d/, then:
+#   sudo udevadm control --reload && sudo udevadm trigger
+# and replug the printer. The agent's user must be in plugdev.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0922", MODE="0660", GROUP="plugdev"

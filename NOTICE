@@ -1,0 +1,7 @@
+HomelabInv
+Copyright 2026 buba0 (https://github.com/buba0)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It bundles the DejaVu fonts (core/src/main/resources/fonts/), which are under their own
+license: see core/src/main/resources/fonts/LICENSE-DejaVu.txt.

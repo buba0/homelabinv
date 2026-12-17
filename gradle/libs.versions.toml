@@ -1,0 +1,100 @@
+# Every dependency version lives here (SPEC 16.2).
+[versions]
+mysql-connector = "9.3.0"
+hikari = "6.3.0"
+jdbi = "3.49.5"
+flyway = "12.11.0"
+jackson = "2.22.3"
+uuid-creator = "6.1.1"
+miglayout = "11.4.2"
+picocli = "4.7.7"
+password4j = "1.8.4"
+slf4j = "2.0.17"
+logback = "1.5.34"
+junit = "5.13.1"
+assertj = "3.27.7"
+assertj-swing = "3.17.1"
+testcontainers = "2.0.2"
+spotless = "7.0.4"
+google-java-format = "1.27.0"
+shadow = "8.3.6"
+spotbugs-plugin = "6.5.15"
+spotbugs = "4.10.5"
+findsecbugs = "1.14.0"
+dependency-check = "13.1.0"
+spotbugs-annotations = "4.9.3"
+errorprone-annotations = "2.38.0"
+zxing = "3.5.3"
+pebble = "3.2.4"
+hid4java = "0.8.0"
+pdfbox = "3.0.5"
+json-schema = "1.5.6"
+jakarta-mail = "2.1.3"
+angus-mail = "2.0.3"
+greenmail = "2.1.3"
+commonmark = "0.24.0"
+java-diff-utils = "4.15"
+thumbnailator = "0.4.20"
+jfreechart = "1.5.5"
+semver4j = "5.3.0"
+commons-compress = "1.27.1"
+# security floors for transitive dependencies (RELEASE-PREP 5.2; osv-scanner, 2026-12-17)
+jackson3 = "3.1.7"
+commons-lang3 = "3.18.0"
+junit4 = "4.13.2"
+
+[libraries]
+mysql-connector = { module = "com.mysql:mysql-connector-j", version.ref = "mysql-connector" }
+hikari = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
+jdbi-core = { module = "org.jdbi:jdbi3-core", version.ref = "jdbi" }
+jdbi-sqlobject = { module = "org.jdbi:jdbi3-sqlobject", version.ref = "jdbi" }
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+flyway-mysql = { module = "org.flywaydb:flyway-mysql", version.ref = "flyway" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+jackson-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson" }
+jackson-toml = { module = "com.fasterxml.jackson.dataformat:jackson-dataformat-toml", version.ref = "jackson" }
+uuid-creator = { module = "com.github.f4b6a3:uuid-creator", version.ref = "uuid-creator" }
+miglayout-swing = { module = "com.miglayout:miglayout-swing", version.ref = "miglayout" }
+picocli = { module = "info.picocli:picocli", version.ref = "picocli" }
+password4j = { module = "com.password4j:password4j", version.ref = "password4j" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+assertj-swing = { module = "org.assertj:assertj-swing-junit", version.ref = "assertj-swing" }
+testcontainers-junit = { module = "org.testcontainers:testcontainers-junit-jupiter", version.ref = "testcontainers" }
+testcontainers-mysql = { module = "org.testcontainers:testcontainers-mysql", version.ref = "testcontainers" }
+
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+pebble = { module = "io.pebbletemplates:pebble", version.ref = "pebble" }
+hid4java = { module = "org.hid4java:hid4java", version.ref = "hid4java" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+json-schema = { module = "com.networknt:json-schema-validator", version.ref = "json-schema" }
+jakarta-mail-api = { module = "jakarta.mail:jakarta.mail-api", version.ref = "jakarta-mail" }
+angus-mail = { module = "org.eclipse.angus:angus-mail", version.ref = "angus-mail" }
+greenmail = { module = "com.icegreen:greenmail", version.ref = "greenmail" }
+commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+commonmark-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
+commonmark-tasks = { module = "org.commonmark:commonmark-ext-task-list-items", version.ref = "commonmark" }
+java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
+jfreechart = { module = "org.jfree:jfreechart", version.ref = "jfreechart" }
+semver4j = { module = "org.semver4j:semver4j", version.ref = "semver4j" }
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
+thumbnailator = { module = "net.coobird:thumbnailator", version.ref = "thumbnailator" }
+jackson3-core = { module = "tools.jackson.core:jackson-core", version.ref = "jackson3" }
+jackson3-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson3" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
+junit4 = { module = "junit:junit", version.ref = "junit4" }
+
+# compile-only: annotation classes Jdbi refers to; without them javac warns (fatal under -Werror)
+spotbugs-annotations = { module = "com.github.spotbugs:spotbugs-annotations", version.ref = "spotbugs-annotations" }
+findsecbugs = { module = "com.h3xstream.findsecbugs:findsecbugs-plugin", version.ref = "findsecbugs" }
+errorprone-annotations = { module = "com.google.errorprone:error_prone_annotations", version.ref = "errorprone-annotations" }
+
+[plugins]
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+spotbugs = { id = "com.github.spotbugs", version.ref = "spotbugs-plugin" }
+dependency-check = { id = "org.owasp.dependencycheck", version.ref = "dependency-check" }
