@@ -95,7 +95,14 @@ public final class DashboardScreen implements Screen {
   }
 
   private final JScrollPane scroll = new JScrollPane(grid);
-  private final Timer timer = new Timer(60_000, e -> refresh());
+  private final Timer timer =
+      new Timer(
+          60_000,
+          e -> {
+            if (grid.isShowing()) { // a hidden window doesn't poll the database
+              refresh();
+            }
+          });
 
   public DashboardScreen(AppContext ctx, Navigator nav, Consumer<Item> openItem) {
     this.ctx = ctx;

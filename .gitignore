@@ -46,3 +46,6 @@ local/
 
 # screenshots made by ScreenshotTour (desktop test) are for review, not for the repo
 docs/screenshots/
+
+# Claude Code agent worktrees and local session files
+/.claude/

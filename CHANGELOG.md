@@ -3,10 +3,16 @@
 Each release's section becomes the notes shown in the app's update dialog (SPEC-UPDATE 2.5).
 Write the section before pushing the tag `v<version>`.
 
-## 1.2.0
+## 1.2.1
 
-Needs the database upgraded to schema 16 (Back up and migrate, or `inv db migrate`). The changes
-only add tables and columns; existing labels, codes and items are kept as they are.
+Needs the database upgraded to schema 18 (Back up and migrate, or `inv db migrate`). The changes
+only add tables and columns; existing labels, codes and items are kept as they are. A database
+created before this release runs `flyway repair` once first (a comment in V13 changed). The first
+start opens the setup wizard: database, logins (built-in users or an existing users table), label
+prefix and updates.
+
+(The `v1.2.0` tag was never released: its build stopped on a test fixed here. A hidden window no
+longer polls the database.)
 
 First public release, under the Apache License 2.0.
 

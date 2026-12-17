@@ -52,7 +52,14 @@ public final class NotificationBell {
                   lastUnread[0] = n;
                 },
                 e -> {});
-    Timer t = new Timer(60_000, e -> poll.run());
+    Timer t =
+        new Timer(
+            60_000,
+            e -> {
+              if (bell.isShowing()) { // a hidden window doesn't poll the database
+                poll.run();
+              }
+            });
     t.setInitialDelay(2000);
     t.start();
     bell.addMouseListener(
