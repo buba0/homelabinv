@@ -2,7 +2,7 @@
 [versions]
 mysql-connector = "9.3.0"
 hikari = "6.3.0"
-jdbi = "3.49.5"
+jdbi = "3.55.0"
 flyway = "12.11.0"
 jackson = "2.22.3"
 uuid-creator = "6.1.1"
