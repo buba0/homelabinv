@@ -428,7 +428,10 @@ public final class SetupWizard extends JDialog {
     stepLabel.setText(m.get("wizard.step", page + 1, PAGES));
     back.setEnabled(page > 0);
     next.setText(page == PAGES - 1 ? m.get("wizard.finish") : m.get("wizard.next"));
-    next.setEnabled(page != 1 || dbReady());
+    next.setEnabled(
+        page != 1
+            || dbReady()
+            || (probe == null && !host.getText().isBlank() && !dbUser.getText().isBlank()));
   }
 
   private boolean dbReady() {
@@ -436,6 +439,17 @@ public final class SetupWizard extends JDialog {
   }
 
   private void nextOrFinish() {
+    if (page == 1 && !dbReady() && probe == null) {
+      // Next on the database page runs the connection test and goes on when the schema is ready
+      // (users didn't see that Next waited for "Test connection")
+      testConnection(
+          () -> {
+            if (dbReady()) {
+              go(page + 1);
+            }
+          });
+      return;
+    }
     String problem = problem();
     if (problem != null) {
       error(page == 2 ? loginStatus : finishStatus, problem);
@@ -523,6 +537,10 @@ public final class SetupWizard extends JDialog {
   }
 
   private void testConnection() {
+    testConnection(() -> {});
+  }
+
+  private void testConnection(Runnable then) {
     AppConfig t = trial();
     busy(dbStatus, true);
     Background.run(
@@ -539,6 +557,7 @@ public final class SetupWizard extends JDialog {
           }
           refreshDbStatus();
           updateButtons();
+          then.run();
         },
         e -> {
           busy(dbStatus, false);

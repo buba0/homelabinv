@@ -3,6 +3,11 @@
 Each release's section becomes the notes shown in the app's update dialog (SPEC-UPDATE 2.5).
 Write the section before pushing the tag `v<version>`.
 
+## 1.2.2
+
+- Setup wizard: Next on the Database page tests the connection itself and goes on when the
+  database is ready; before, it stayed greyed out until "Test connection" was pressed.
+
 ## 1.2.1
 
 Needs the database upgraded to schema 18 (Back up and migrate, or `inv db migrate`). The changes
