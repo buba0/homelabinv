@@ -36,6 +36,7 @@ tasks.test {
     }
     outputs.upToDateWhen { System.getProperty("hlinv.shots") == null }
     jvmArgs("--add-opens", "java.desktop/java.awt=ALL-UNNAMED", "--add-opens", "java.base/java.util=ALL-UNNAMED")
+    systemProperty("hlinv.noExit", "true")
     // Fill mode's GUI test leaves Nimbus List styles cached in a way that makes DialogFitTest's
     // dark-theme check see stale selected-text colours (only in a shared JVM; the app's own
     // startup and live theme switch are fine). It runs in its own JVM: guiIsolatedTest.
@@ -50,6 +51,7 @@ val guiIsolatedTest by tasks.registering(Test::class) {
     useJUnitPlatform()
     environment("DISPLAY", System.getenv("DISPLAY") ?: "")
     jvmArgs("--add-opens", "java.desktop/java.awt=ALL-UNNAMED", "--add-opens", "java.base/java.util=ALL-UNNAMED")
+    systemProperty("hlinv.noExit", "true")
     filter { includeTestsMatching("*FillModePanelGuiTest") }
 }
 tasks.check { dependsOn(guiIsolatedTest) }

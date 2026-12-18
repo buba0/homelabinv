@@ -278,7 +278,11 @@ public final class MainFrame extends JFrame {
               return;
             }
             ctx.db().close();
-            System.exit(0);
+            // the test tasks set hlinv.noExit: a test closing a main window must not end the
+            // test JVM (Gradle then reports the shortened run as a success)
+            if (!Boolean.getBoolean("hlinv.noExit")) {
+              System.exit(0);
+            }
           }
         });
     timers.add(new Timer(30_000, e -> connect()));

@@ -134,8 +134,10 @@ public final class FilterBar extends JPanel {
     modified.setVisible(false);
     revert.setVisible(false);
     add(text, "split 6, growx");
-    add(modified, "growx 0");
-    add(revert, "growx 0");
+    // hidemode 2: hidden, they keep their place in the split (hidemode 3 let the split swallow
+    // the chip rows and squeezed the text field)
+    add(modified, "growx 0, hidemode 2");
+    add(revert, "growx 0, hidemode 2");
     add(views, "growx 0");
     add(save, "growx 0");
     add(clear, "growx 0");
@@ -143,7 +145,7 @@ public final class FilterBar extends JPanel {
     add(quick, "growx");
     add(count, "split 3, growx 0");
     add(problem, "growx");
-    add(fix, "growx 0");
+    add(fix, "growx 0, hidemode 2");
 
     debounce = new Timer(250, e -> recompute());
     debounce.setRepeats(false);

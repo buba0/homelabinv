@@ -134,8 +134,17 @@ public final class SidebarNav extends JComponent {
             if (popup(e)) {
               return;
             }
-            if (dragFrom >= 0 && dropAt >= 0) {
+            boolean dropped = dragFrom >= 0 && dropAt >= 0;
+            if (dropped) {
               drop(dragFrom, dropAt);
+            } else if (SwingUtilities.isLeftMouseButton(e)
+                && Math.abs(e.getY() - pressY) < 5
+                && rowAt(e.getY()) == rowAt(pressY)
+                && rowAt(e.getY()) >= 0) {
+              // navigate on release, not mouseClicked: Swing drops the click when the mouse moves
+              // a pixel between press and release, so Items seemed dead while an item was open
+              focusRow = rowAt(e.getY());
+              activate(focusRow);
             }
             dragFrom = -1;
             dropAt = -1;
@@ -151,18 +160,6 @@ public final class SidebarNav extends JComponent {
               viewPopup.accept(v, e);
             }
             return true;
-          }
-
-          @Override
-          public void mouseClicked(MouseEvent e) {
-            if (!SwingUtilities.isLeftMouseButton(e)) {
-              return;
-            }
-            int r = rowAt(e.getY());
-            if (r >= 0) {
-              focusRow = r;
-              activate(r);
-            }
           }
         };
     addMouseListener(m);

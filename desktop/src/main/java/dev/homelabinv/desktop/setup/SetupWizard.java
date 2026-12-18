@@ -157,7 +157,13 @@ public final class SetupWizard extends JDialog {
     JLabel icon = new JLabel(dev.homelabinv.desktop.ui.AppIcon.icon(64));
     root.add(icon, "split 2, growx 0");
     root.add(stepLabel, "growx");
-    root.add(body, "grow, w 560!, h 440!");
+    // the pages size the window (fonts and display scaling vary); a scroll bar appears only when
+    // the screen is too small. A fixed pixel size cut off the bottom rows at 125 % scaling.
+    javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(body);
+    scroll.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+    scroll.getVerticalScrollBar().setUnitIncrement(16);
+    scroll.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+    root.add(scroll, "grow, push, wmin 560");
     root.add(finishStatus, "split 4, growx");
     root.add(cancel, "growx 0, tag cancel");
     root.add(back, "growx 0");
@@ -167,6 +173,11 @@ public final class SetupWizard extends JDialog {
     buildPages();
     go(0);
     pack();
+    java.awt.Rectangle screen =
+        getGraphicsConfiguration() == null
+            ? new java.awt.Rectangle(0, 0, 1280, 800)
+            : getGraphicsConfiguration().getBounds();
+    setSize(Math.min(getWidth(), screen.width - 40), Math.min(getHeight(), screen.height - 80));
     setLocationRelativeTo(owner);
   }
 
@@ -253,6 +264,20 @@ public final class SetupWizard extends JDialog {
     body.revalidate();
     body.repaint();
     updateButtons();
+    if (isShowing()) {
+      growToFit();
+    }
+  }
+
+  /** A page grew (e.g. the external users table fields): make the window taller if it fits. */
+  private void growToFit() {
+    java.awt.Dimension pref = getPreferredSize();
+    java.awt.Rectangle screen = getGraphicsConfiguration().getBounds();
+    int w = Math.min(Math.max(getWidth(), pref.width), screen.width - 40);
+    int h = Math.min(Math.max(getHeight(), pref.height), screen.height - 80);
+    if (w != getWidth() || h != getHeight()) {
+      setSize(w, h);
+    }
   }
 
   private String currentCard() {

@@ -87,7 +87,7 @@ public final class ReportsScreen implements Screen {
     panel.add(which, "split 7, growx 0");
     panel.add(new JLabel("Limit to:"), "gapleft 12, growx 0");
     panel.add(limit, "growx 0");
-    panel.add(limitText, "growx 0, hidemode 3");
+    panel.add(limitText, "growx 0, hidemode 2");
     panel.add(title, "growx");
     panel.add(csv, "growx 0");
     panel.add(pdf, "growx 0");

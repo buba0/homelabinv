@@ -80,7 +80,7 @@ public final class PendingLabelsScreen
   private final MainFrame frame;
   private final LabelPoolService pool;
   private final JPanel panel =
-      new JPanel(new MigLayout("insets 12, wrap 1, hidemode 3", "[grow,fill]", "[][][grow,fill]"));
+      new JPanel(new MigLayout("insets 12, wrap 1, hidemode 3", "[grow,fill]")); // tabs: grow, push
   private final JPanel bars = new JPanel(new MigLayout("insets 0, wrap 1, gap 4", "[grow,fill]"));
   private final JTabbedPane tabs = new JTabbedPane();
 

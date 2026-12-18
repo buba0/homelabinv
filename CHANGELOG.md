@@ -3,10 +3,17 @@
 Each release's section becomes the notes shown in the app's update dialog (SPEC-UPDATE 2.5).
 Write the section before pushing the tag `v<version>`.
 
-## 1.2.2
+## 1.2.3
 
 - Setup wizard: Next on the Database page tests the connection itself and goes on when the
-  database is ready; before, it stayed greyed out until "Test connection" was pressed.
+  database is ready; before, it stayed greyed out until "Test connection" was pressed. The wizard
+  sizes itself to its pages, so nothing is cut off at 125 % display scaling.
+- Layout fixes: Purchases buttons and the History action filter no longer stretch to fill the
+  window; the Items search field keeps its width, and the item list fills the window. Reports and
+  Pending labels use the whole height too.
+- Clicking Items in the sidebar while an item is open goes back to the list, even if the mouse
+  moves slightly during the click.
+- (The `v1.2.2` tag was never released.)
 
 ## 1.2.1
 

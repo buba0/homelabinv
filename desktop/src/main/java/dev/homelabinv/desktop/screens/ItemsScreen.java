@@ -382,7 +382,7 @@ public final class ItemsScreen
     printAll.setEnabled(ctx.can(Action.PRINT_LABELS));
     printAll.addActionListener(e -> printAllListed());
     panel.add(viewName, "split 4, growx");
-    panel.add(printAll, "growx 0, hidemode 3");
+    panel.add(printAll, "growx 0, hidemode 2");
     panel.add(viewMode, "growx 0");
     panel.add(bulk, "growx 0");
     panel.add(bar, "growx");
@@ -401,7 +401,7 @@ public final class ItemsScreen
             }
           }
         });
-    panel.add(selectAllBanner, "growx, hidemode 3");
+    panel.add(selectAllBanner, "growx, hidemode 2");
     centre.add(table, "table");
     centre.add(new javax.swing.JScrollPane(tree), "tree");
     javax.swing.JScrollPane cardsScroll = new javax.swing.JScrollPane(cards);

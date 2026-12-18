@@ -73,7 +73,7 @@ public final class PurchasesScreen implements Screen {
     panel.add(year, "growx 0");
     panel.add(unreceived, "growx 0");
     panel.add(filter, "growx 0");
-    panel.add(clear, "growx 0, hidemode 3");
+    panel.add(clear, "growx 0, hidemode 2");
     panel.add(new JScrollPane(table));
     JButton add = new JButton("New purchase…");
     add.setName("newPurchase");

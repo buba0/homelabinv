@@ -537,7 +537,7 @@ public final class ItemScreen implements Screen {
   }
 
   private JComponent history(Data d) {
-    JPanel p = new JPanel(new MigLayout("insets 8, wrap 1", "[grow,fill]", "[][grow,fill]"));
+    JPanel p = new JPanel(new MigLayout("insets 8, wrap 1", "[grow,fill]", "[][][grow,fill]"));
     JComboBox<String> filter =
         new JComboBox<>(
             new String[] {

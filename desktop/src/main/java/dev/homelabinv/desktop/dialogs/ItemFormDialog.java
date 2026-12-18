@@ -614,6 +614,28 @@ public final class ItemFormDialog extends JDialog {
                 });
           }
         });
+    // the same, when the focus reaches the category picker late (after the check above ran):
+    // focus arriving from outside this window, with the category already chosen, moves on to the
+    // first empty field. Tabbing into the picker (focus from inside the window) is left alone.
+    category
+        .field()
+        .addFocusListener(
+            new java.awt.event.FocusAdapter() {
+              @Override
+              public void focusGained(java.awt.event.FocusEvent e) {
+                java.awt.Component from = e.getOppositeComponent();
+                boolean fromOutside =
+                    from == null
+                        || javax.swing.SwingUtilities.getWindowAncestor(from)
+                            != ItemFormDialog.this;
+                if (!e.isTemporary()
+                    && fromOutside
+                    && selectedCategory() != null
+                    && firstEmpty() != category) {
+                  javax.swing.SwingUtilities.invokeLater(ItemFormDialog.this::initialFocus);
+                }
+              }
+            });
     fitToScreen();
     setLocationRelativeTo(owner);
     snapshot = values();
