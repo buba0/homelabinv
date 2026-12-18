@@ -1628,7 +1628,19 @@ class GuiSmokeTest {
             l -> l.stream().anyMatch(x -> x.startsWith("Create category")));
     assertThat(csvLines).contains("Create category \"Csv Mini\"…", "+ New category…");
     GuiActionRunner.execute(() -> csvPick.field().setText(""));
-    csvDlg.button("csvCat0Create").click();
+    robot.waitForIdle();
+    // the rows may be rebuilt as the field clears: click the button that is there now, from the
+    // EDT (later: it opens a modal dialog, which would block a synchronous call)
+    javax.swing.SwingUtilities.invokeLater(
+        () ->
+            csvDlg
+                .robot()
+                .finder()
+                .find(
+                    csvDlg.target(),
+                    org.assertj.swing.core.matcher.JButtonMatcher.withName("csvCat0Create")
+                        .andShowing())
+                .doClick());
     DialogFixture ncCsv =
         WindowFinder.findDialog("newCategoryDialog").withTimeout(10_000).using(robot);
     ncCsv.textBox("newCategoryName").requireText("Csv Mini UPS");
