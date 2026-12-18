@@ -61,7 +61,7 @@ class SortingTest {
               {"a", new BigDecimal("300")}
             },
             new Object[] {"Name", "Price"});
-    HTable t = new HTable(m);
+    HTable t = onEdt(() -> new HTable(m));
     t.installLook();
     return t;
   }
@@ -131,9 +131,22 @@ class SortingTest {
 
   @Test
   void itemsTableCanOptOut() {
-    HTable t = new HTable(new DefaultTableModel(1, 1));
+    HTable t = onEdt(() -> new HTable(new DefaultTableModel(1, 1)));
     t.setSortable(false);
     t.installLook();
     assertThat(t.getRowSorter()).isNull();
+  }
+
+  /**
+   * Swing objects are built on the event thread: the table queues work there from its constructor.
+   */
+  private static HTable onEdt(java.util.function.Supplier<HTable> make) {
+    HTable[] out = new HTable[1];
+    try {
+      javax.swing.SwingUtilities.invokeAndWait(() -> out[0] = make.get());
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
+    return out[0];
   }
 }

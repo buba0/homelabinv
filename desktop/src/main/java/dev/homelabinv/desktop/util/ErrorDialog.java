@@ -16,6 +16,8 @@ import net.miginfocom.swing.MigLayout;
 
 /** Short message, a Details toggle with the stack trace, and a Copy button (SPEC 12.5). */
 public final class ErrorDialog {
+  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ErrorDialog.class);
+
   private ErrorDialog() {}
 
   public static void show(Component parent, Throwable e) {
@@ -28,6 +30,13 @@ public final class ErrorDialog {
         return;
       }
     }
+    if (parent != null && !parent.isDisplayable()) {
+      // a screen whose window is gone (closed, or the database switched) has no one to tell:
+      // a modal box would pop up from nowhere over whatever window is in front now
+      log.warn("error in a closed window, not shown", e);
+      return;
+    }
+    log.warn("error shown to the user", e);
     StringWriter sw = new StringWriter();
     e.printStackTrace(new PrintWriter(sw));
     JTextArea details = new JTextArea(sw.toString(), 14, 70);

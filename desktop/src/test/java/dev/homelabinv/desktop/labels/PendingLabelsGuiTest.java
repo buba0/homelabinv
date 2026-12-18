@@ -278,7 +278,13 @@ class PendingLabelsGuiTest {
                         java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager()
                             .getFocusOwner()),
             c -> c != null && "name".equals(c.getName()));
-    assertThat(focused.getName()).isEqualTo("name");
+    assertThat(focused == null ? null : focused.getName())
+        .as(
+            "focus owner %s in %s; form focused=%s",
+            focused,
+            focused == null ? null : SwingUtilities.getWindowAncestor(focused),
+            edt(form::isFocused))
+        .isEqualTo("name");
     assertThat(edt(() -> form.firstEmpty().getName())).isEqualTo("name");
     robot.enterText("Keyboard drill");
     ctrl(KeyEvent.VK_S, false);

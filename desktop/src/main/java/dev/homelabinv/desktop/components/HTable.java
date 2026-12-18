@@ -162,7 +162,7 @@ public class HTable extends JTable {
 
   /** SPEC-MENUS 6.3: model rows shown dimmed and in italics (cut, waiting for a paste). */
   public void setCutRows(java.util.function.IntPredicate modelRowCut) {
-    cutRows = modelRowCut;
+    cutRows = modelRowCut == null ? r -> false : modelRowCut;
     repaint();
   }
 
@@ -361,10 +361,12 @@ public class HTable extends JTable {
         jc.setOpaque(true);
       }
     }
-    if (cutRows.test(convertRowIndexToModel(row))) {
+    // null until this class's fields are set: the renderer can run first (fitColumns is queued
+    // from the constructor, and a table built off the event thread races it)
+    if (cutRows != null && cutRows.test(convertRowIndexToModel(row))) {
       c.setFont(c.getFont().deriveFont(java.awt.Font.ITALIC));
       c.setForeground(dev.homelabinv.desktop.ui.Tokens.MUTED_TEXT.color());
-    } else if (!isRowSelected(row) && c.getFont().isItalic()) {
+    } else if (!isRowSelected(row) && c.getFont() != null && c.getFont().isItalic()) {
       c.setFont(getFont());
     }
     if (c instanceof javax.swing.JLabel l) {

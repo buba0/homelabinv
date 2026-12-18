@@ -3,8 +3,10 @@
 Each release's section becomes the notes shown in the app's update dialog (SPEC-UPDATE 2.5).
 Write the section before pushing the tag `v<version>`.
 
-## 1.2.3
+## 1.2.4
 
+- Table columns no longer fail to size while a table is still being built; error boxes no longer
+  pop up for a window that is already closed (the error is logged instead).
 - Setup wizard: Next on the Database page tests the connection itself and goes on when the
   database is ready; before, it stayed greyed out until "Test connection" was pressed. The wizard
   sizes itself to its pages, so nothing is cut off at 125 % display scaling.
@@ -13,7 +15,7 @@ Write the section before pushing the tag `v<version>`.
   Pending labels use the whole height too.
 - Clicking Items in the sidebar while an item is open goes back to the list, even if the mouse
   moves slightly during the click.
-- (The `v1.2.2` tag was never released.)
+- (The `v1.2.2` and `v1.2.3` tags were never released.)
 
 ## 1.2.1
 

@@ -615,21 +615,37 @@ public final class ItemFormDialog extends JDialog {
           }
         });
     // the same, when the focus reaches the category picker late (after the check above ran):
-    // focus arriving from outside this window, with the category already chosen, moves on to the
-    // first empty field. Tabbing into the picker (focus from inside the window) is left alone.
+    // until the user first presses a key or a mouse button in this window, focus landing on the
+    // picker with the category already chosen moves on to the first empty field. Tabbing or
+    // clicking into the picker is a press, so it is left alone.
+    java.awt.event.AWTEventListener acted =
+        ev -> {
+          int id = ev.getID();
+          if ((id == java.awt.event.KeyEvent.KEY_PRESSED
+                  || id == java.awt.event.MouseEvent.MOUSE_PRESSED)
+              && ev.getSource() instanceof java.awt.Component c
+              && (c == this || javax.swing.SwingUtilities.getWindowAncestor(c) == this)) {
+            userActed = true;
+          }
+        };
+    java.awt.Toolkit.getDefaultToolkit()
+        .addAWTEventListener(
+            acted, java.awt.AWTEvent.KEY_EVENT_MASK | java.awt.AWTEvent.MOUSE_EVENT_MASK);
+    addWindowListener(
+        new WindowAdapter() {
+          @Override
+          public void windowClosed(WindowEvent e) {
+            java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(acted);
+          }
+        });
     category
         .field()
         .addFocusListener(
             new java.awt.event.FocusAdapter() {
               @Override
               public void focusGained(java.awt.event.FocusEvent e) {
-                java.awt.Component from = e.getOppositeComponent();
-                boolean fromOutside =
-                    from == null
-                        || javax.swing.SwingUtilities.getWindowAncestor(from)
-                            != ItemFormDialog.this;
                 if (!e.isTemporary()
-                    && fromOutside
+                    && !userActed
                     && selectedCategory() != null
                     && firstEmpty() != category) {
                   javax.swing.SwingUtilities.invokeLater(ItemFormDialog.this::initialFocus);
@@ -640,6 +656,9 @@ public final class ItemFormDialog extends JDialog {
     setLocationRelativeTo(owner);
     snapshot = values();
   }
+
+  /** Set by the first key or mouse press in this window; see the category focus listener. */
+  private boolean userActed;
 
   /** Where the cursor starts: a new item at its category (it decides the fields), else Name. */
   private void initialFocus() {
